@@ -5368,3 +5368,4 @@ if (state.settings && state.settings.theme) {
 render();
 applyRoute();
 restoreFile();
+WM.initPwa(window, document, { toast: toast });

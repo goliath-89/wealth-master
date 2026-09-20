@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1211">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Wealth Master">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <!--
   SEC-9: connections restricted to Google APIs only. Everything defaults to 'none'
   and is opened up one directive at a time.
@@ -31,6 +39,8 @@
   frame-src https://accounts.google.com;
   img-src 'self' data:;
   font-src 'self';
+  manifest-src 'self';
+  worker-src 'self';
   base-uri 'none';
   form-action 'none';
   object-src 'none'">
@@ -453,6 +463,25 @@
   <div class="sec">
     <div class="sec-h"><div class="sec-t">Store</div></div>
     <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div class="sec" id="installSec">
+    <div class="sec-h"><div class="sec-t">Use it like an app</div></div>
+    <div class="card">
+      <p class="note" id="installLead"></p>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="installBtn" hidden>Install</button></div>
+      <div id="iosHelp" hidden>
+        <ol class="steps">
+          <li>Tap the <b>Share</b> button in the browser's toolbar (a square with an arrow).</li>
+          <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+          <li>Tap <b>Add</b>. Open Wealth Master from the new icon.</li>
+        </ol>
+        <p class="warnbox"><b>The installed app keeps its own copy of your data.</b> If you have already entered figures in the browser, use <b>Export</b> below first, then <b>Import</b> in the installed app.</p>
+      </div>
+      <p class="note" id="offlineNote" style="margin-top:14px"></p>
+      <p class="note" id="persistNote" style="margin-top:8px"></p>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="persistBtn" hidden>Keep my data</button></div>
+    </div>
   </div>
 
   <div class="sec">
@@ -986,6 +1015,7 @@
 <script src="js/chart-hover.js?v=dev"></script>
 <script src="js/drill.js?v=dev"></script>
 <script src="js/monthend.js?v=dev"></script>
+<script src="js/pwa.js?v=dev"></script>
 <script src="js/ui-shell.js?v=dev"></script>
 <script src="js/app.js?v=dev"></script>
 </body>

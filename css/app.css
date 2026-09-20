@@ -284,6 +284,12 @@ input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--a
 .errbox{background:var(--bad-tint);border:.5px solid var(--bad-line);border-radius:10px;padding:10px 13px;font-size:12.5px;color:var(--tx2);margin-bottom:12px;display:none}
 .errbox.on{display:block}
 .errbox ul{margin:0;padding-left:18px;line-height:1.7}
+/* A component that sets its own display (buttons, cards) would otherwise win over the
+   hidden attribute and show something the page meant to hide. */
+[hidden]{display:none!important}
+.steps{margin:12px 0 12px 20px;padding:0;font-size:13.5px;line-height:1.55;color:var(--tx2)}
+.steps li{margin-bottom:4px}
+.steps b{color:var(--tx)}
 .snack-act{
   font:inherit;font-weight:600;color:var(--accent);background:none;border:0;cursor:pointer;
   min-height:32px;padding:0 6px;border-radius:6px;
