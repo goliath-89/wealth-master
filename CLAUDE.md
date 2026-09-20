@@ -1,6 +1,7 @@
 # Working notes for Claude
 
-Read `docs/handoff-20260906.md` first — it carries the state of the build, the decisions
+Read `docs/handoff-20260906.md` first, and `docs/requirements-p7.md` plus
+`docs/decisions/002-household-merge.md` for the planned Rich Life, budget and household work — it carries the state of the build, the decisions
 that look reversible and are not, and the browser-verification caveats. This file only
 records working practice that would otherwise be lost between sessions.
 
