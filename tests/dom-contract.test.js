@@ -22,7 +22,7 @@ var appJs = fs.readFileSync(path.join(ROOT, "js", "app.js"), "utf8");
 
 // Present in index.html itself, before any script runs.
 var STATIC_IDS = [
-  "a_arch", "a_name", "monthFull", "monthGuide", "snackAction", "detailBack", "detailBody", "detailCatChart", "detailCatLegend", "detailCatTitle",
+  "a_arch", "a_name", "installBtn", "installLead", "installSec", "iosHelp", "offlineNote", "persistBtn", "persistNote", "monthFull", "monthGuide", "snackAction", "detailBack", "detailBody", "detailCatChart", "detailCatLegend", "detailCatTitle",
   "detailChartNote", "detailChip", "detailDim", "detailDimChart", "detailDimLegend", "detailDimTitle",
   "detailFilter", "detailGroup", "detailHead", "detailList", "detailListTitle", "detailMovers",
   "detailMoversList", "detailPeriod", "detailTrend", "v-detail", "acctSave", "addAssetBtn", "addGoalBtn", "addInstBtn", "addLiabBtn",
