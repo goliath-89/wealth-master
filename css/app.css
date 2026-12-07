@@ -145,7 +145,7 @@ svg.chart{max-height:380px}
 .strip-k{font-size:12.5px;color:var(--tx2)}
 .strip-v{font-size:15px;font-weight:500;margin-top:2px;font-variant-numeric:tabular-nums}
 .sec{margin:26px 0}
-.sec-h{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.sec-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .sec-t{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2)}
 .card{background:var(--surface);border:.5px solid var(--line);border-radius:var(--r2);padding:16px 18px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -290,6 +290,14 @@ input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--a
 .steps{margin:12px 0 12px 20px;padding:0;font-size:13.5px;line-height:1.55;color:var(--tx2)}
 .steps li{margin-bottom:4px}
 .steps b{color:var(--tx)}
+/* ---- privacy mode (P10) ---- */
+.eye{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;vertical-align:middle}
+.eye-off{display:none}
+.privacy .eye-off{display:block}
+#privacyBtn[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+/* A box's value is what gets saved, so it is blurred rather than replaced, until focused. */
+html.privacy input[inputmode="decimal"]:not(:focus){color:transparent;text-shadow:0 0 10px var(--tx)}
+html.privacy input[inputmode="decimal"]::placeholder{text-shadow:none}
 .snack-act{
   font:inherit;font-weight:600;color:var(--accent);background:none;border:0;cursor:pointer;
   min-height:32px;padding:0 6px;border-radius:6px;
