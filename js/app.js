@@ -286,7 +286,7 @@ function renderFxNote(now) {
       "as though it were ringgit would overstate it. Add a rate on the Month tab: " +
       now.unconverted.map(function (u) {
         return esc(u.name) + " (" + esc(u.currency) + " " +
-          esc(Number(u.native).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + ")";
+          esc(concealed(Number(u.native).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))) + ")";
       }).join(", ") + ".");
   }
   if (now.fxStaleCount) {
@@ -623,8 +623,8 @@ function renderRowPanel() {
     if (subject.unitBased) {
       var pos = WM.position(state, subject, sheetPeriod());
       if (pos && pos.units) {
-        figures += panelFigure("Units", esc(pos.units.toLocaleString("en-MY")),
-          "at " + esc(WM.formatAmount(pos.unitPrice)) + (pos.fixedPrice ? " fixed" : ""));
+        figures += panelFigure("Units", esc(concealed(pos.units.toLocaleString("en-MY"))),
+          "at " + esc(concealed(WM.formatAmount(pos.unitPrice))) + (pos.fixedPrice ? " fixed" : ""));
         if (!pos.fixedPrice && pos.unrealisedPct !== null) {
           var up = pos.unrealisedGain >= 0;
           figures += panelFigure("Unrealised",
@@ -1164,7 +1164,15 @@ function worthTip(p, prev) {
     (p.partial ? '<div class="hv-note">* Includes figures carried forward from an earlier month.</div>' : "");
 }
 
+// Privacy mode (js/privacy.js): every amount is formatted through these, so hiding them here
+// hides them in text, tooltips, axes and labels alike. `concealed` is for the few figures
+// that are not money-formatted but give an amount away (units held, a unit price).
+function concealed(text) {
+  return WM.privacyOn() ? WM.HIDDEN_FIGURE : text;
+}
+
 function shortRM(n) {
+  if (WM.privacyOn()) return "RM " + WM.HIDDEN_FIGURE;
   var abs = Math.abs(n);
   var sign = n < 0 ? "−" : "";
   if (abs >= 1000000) return sign + "RM " + (abs / 1000000).toFixed(1) + "m";
@@ -1791,7 +1799,8 @@ $("csvFileIn").onchange = function (e) {
 
 function csvCellText(v) {
   if (v === null || v === undefined || v === "") return "blank";
-  return String(v);
+  // A number in an import is a figure; a name or a type is not.
+  return isNaN(Number(v)) ? String(v) : concealed(String(v));
 }
 
 function renderCsvReview() {
@@ -3564,12 +3573,14 @@ function openLiab(id) {
 // holding's own money is shown, so no screen ever labels USD as ringgit.
 function fmtNative(n, currency) {
   if (n === null || n === undefined || isNaN(n)) return "—";
+  if (WM.privacyOn()) return currency + " " + WM.HIDDEN_FIGURE;
   return currency + " " + Number(n).toLocaleString("en-MY",
     { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function fmtRM(n) {
   if (n === null || n === undefined || isNaN(n)) return "—";
+  if (WM.privacyOn()) return "RM " + WM.HIDDEN_FIGURE;
   return "RM " + Number(n).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
@@ -3907,7 +3918,7 @@ function guideStepHtml(q, item, left) {
       : "Nothing recorded for this yet") + "</div>" +
     '<div class="mgrid guide-main">' +
       field("guideBalance", label, d.guideBalance !== undefined ? d.guideBalance : "",
-        item.prior ? WM.formatAmount(item.prior.balance) : "—") +
+        item.prior ? concealed(WM.formatAmount(item.prior.balance)) : "—") +
       rate + "</div>" + optional +
     '<div class="row guide-actions"><button class="btn pri" id="guideSave">Save &amp; next</button>' +
     (item.prior ? '<button class="btn" id="guideSame" title="Record last month\'s figure as this month\'s">Same as last month</button>' : "") +
@@ -4006,7 +4017,7 @@ function rowFigures(subjectId) {
 
   if (now.convertible === false) {
     return {
-      value: esc(WM.formatAmount(now.nativeBalance)) + " " + esc(now.currency),
+      value: esc(fmtNative(now.nativeBalance, now.currency)),
       raw: "", foreign: true,
       valueStale: false,
       change: '<span class="srow-warn">no rate</span>',
@@ -4112,7 +4123,7 @@ function balanceFieldFor(id, period) {
   return {
     value: "",
     placeholder: carried && carried.convertible !== false && carried.stale
-      ? WM.formatAmount(carried.balance) + " carried" : "—"
+      ? concealed(WM.formatAmount(carried.balance)) + " carried" : "—"
   };
 }
 
@@ -4220,8 +4231,8 @@ function renderTree() {
           var pos = WM.position(state, h, WM.currentPeriod());
           if (pos && pos.units) {
             unitHtml = '<span class="yield neu">' +
-              esc(pos.units.toLocaleString("en-MY")) + " units @ " +
-              esc(WM.formatAmount(pos.unitPrice)) +
+              esc(concealed(pos.units.toLocaleString("en-MY"))) + " units @ " +
+              esc(concealed(WM.formatAmount(pos.unitPrice))) +
               (pos.fixedPrice ? " fixed" : "") + "</span>";
             if (!pos.fixedPrice && pos.unrealisedPct !== null) {
               var up = pos.unrealisedGain >= 0;
@@ -5325,6 +5336,29 @@ $("migrateFile").onchange = function () {
   this.value = "";
 };
 
+function applyPrivacy() {
+  var on = WM.privacyOn();
+  document.documentElement.classList.toggle("privacy", on);
+  $("privacyBtn").setAttribute("aria-pressed", on ? "true" : "false");
+  $("privacyBtn").setAttribute("title", on ? "Show amounts" : "Hide amounts");
+}
+
+$("privacyBtn").onclick = function () {
+  WM.setPrivacy(!WM.privacyOn(), window.localStorage);
+  // Redrawing rebuilds the month-end grid, so anything typed there and not yet saved is
+  // carried across: reaching for this button must never cost an entry.
+  var typed = Array.prototype.filter.call(document.querySelectorAll("#monthRows input"), function (el) {
+    return el.value !== el.defaultValue;
+  }).map(function (el) { return { id: el.id, value: el.value }; });
+  applyPrivacy();
+  render();
+  // The import reviews are drawn when a file is read, not by render().
+  if (pendingImport) renderReview();
+  if (pendingCsv) renderCsvReview();
+  typed.forEach(function (t) { if ($(t.id)) $(t.id).value = t.value; });
+  toast(WM.privacyOn() ? "Amounts hidden" : "Amounts shown");
+};
+
 $("themeBtn").onclick = function () {
   var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", next);
@@ -5365,6 +5399,9 @@ window.addEventListener("beforeunload", function (e) {
 if (state.settings && state.settings.theme) {
   document.documentElement.setAttribute("data-theme", state.settings.theme);
 }
+// Before the first draw, so hidden amounts are never on screen even for a moment.
+WM.loadPrivacy(window.localStorage);
+applyPrivacy();
 render();
 applyRoute();
 restoreFile();

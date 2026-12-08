@@ -15,19 +15,20 @@
 // Rendering reads state and writes text; it never mutates state.
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = factory(require("./networth.js"), require("./valuations.js"));
+    module.exports = factory(require("./networth.js"), require("./valuations.js"), require("./privacy.js"));
   } else {
     root.WM = root.WM || {};
-    var exported = factory(root.WM, root.WM);
+    var exported = factory(root.WM, root.WM, root.WM);
     for (var k in exported) root.WM[k] = exported[k];
   }
-})(typeof self !== "undefined" ? self : this, function (nw, val) {
+})(typeof self !== "undefined" ? self : this, function (nw, val, priv) {
 
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   // Compact ringgit for a narrow column: RM 1.42m, RM 540k, RM 950. Two decimals on
   // millions because the sidebar is where a month's movement should still be visible.
   function navAmount(n) {
+    if (priv.privacyOn()) return "RM " + priv.HIDDEN_FIGURE;
     var abs = Math.abs(n);
     var sign = n < 0 ? "−" : "";
     if (abs >= 1000000) return sign + "RM " + (abs / 1000000).toFixed(2) + "m";
