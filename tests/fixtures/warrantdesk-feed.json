@@ -1,0 +1,56 @@
+{
+ "format": "wealth-master-feed",
+ "version": 1,
+ "source": "warrantdesk",
+ "generatedAt": "2026-12-17T06:00:00.000Z",
+ "asOf": "2026-12-17",
+ "currency": "MYR",
+ "holding": {
+  "key": "warrantdesk:hsi-warrants",
+  "name": "HSI warrants",
+  "instrumentType": "Other",
+  "account": {
+   "name": "Warrant Desk trading",
+   "class": "investment",
+   "currency": "MYR",
+   "liquid": true
+  },
+  "institution": {
+   "name": "Warrant Desk",
+   "type": "broker"
+  }
+ },
+ "months": [
+  {
+   "period": "2026-10",
+   "balance": 5000,
+   "contribution": 5000,
+   "withdrawal": 0,
+   "income": 0,
+   "note": "Warrant Desk: 0 closed trades; 1 open at cost"
+  },
+  {
+   "period": "2026-11",
+   "balance": 5160,
+   "contribution": 0,
+   "withdrawal": 0,
+   "income": 160,
+   "note": "Warrant Desk: 2 closed trades"
+  },
+  {
+   "period": "2026-12",
+   "balance": 5440,
+   "contribution": 0,
+   "withdrawal": 0,
+   "income": 0,
+   "note": "Warrant Desk: 0 closed trades; 1 open, unrealised 280.00 at live bid"
+  }
+ ],
+ "summary": {
+  "capital": 5000,
+  "realised": 160,
+  "unrealised": 280,
+  "openPositions": 1,
+  "closedTrades": 2
+ }
+}

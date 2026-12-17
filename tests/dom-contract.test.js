@@ -30,6 +30,8 @@ var STATIC_IDS = [
   "assumptions", "c_balance", "c_instalment", "c_interest", "allocTitle", "c_period", "c_result", "catStrip", "classChart", "classLegend",
   "concNote", "concWrap", "csvConfirmBtn", "csvCancelBtn", "csvFileIn", "csvImportBtn",
   "csvReviewProblems", "csvReviewRows", "csvReviewSec", "csvReviewSummary", "csvRow", "csvStatus",
+  "feedCancelBtn", "feedConfirmBtn", "feedFileIn", "feedImportBtn", "feedReviewProblems",
+  "feedReviewRows", "feedReviewSec", "feedReviewSummary", "feedStatus",
   "dec_amount", "dec_growth", "decisionResult", "epfBalances", "epfContrib", "epfDividend",
   "epfRate", "epfSec", "epfSplitFields", "epfSplitResult", "epfYear", "feesList", "feesWrap",
   "fileLabel", "fileNote", "fileRow", "forecastChart", "forecastKpis", "forecastLegend",
@@ -83,7 +85,7 @@ var RENDERED_IDS = {
 var ATTRIBUTE_HOOKS = [
   "data-v", "data-sched", "data-simpay", "data-simsettle", "data-edit-inst", "data-edit-acct",
   "data-edit-hold", "data-edit-asset", "data-edit-liab", "data-edit-goal", "data-edit-scenario",
-  "data-imp", "data-row-id", "data-row-kind", "data-detail"
+  "data-imp", "data-row-id", "data-row-kind", "data-detail", "data-feedrow"
 ];
 var CLASS_HOOKS = [
   "tab", "view", "stale-mark", "yield", "up", "dn", "wline", "irow", "ibadge", "lg", "lgt", "tag"
@@ -95,7 +97,7 @@ var CLASS_HOOKS = [
 // class-driven, it changes the JS and the tests in the same commit. (Folded in from
 // docs/ui-hooks-from-functional.md §3, which this file replaces.)
 var TOGGLED_BY_DISPLAY = [
-  "acctDelete", "assetDelete", "feesWrap", "fxWrap", "goalDelete", "holdDelete",
+  "acctDelete", "assetDelete", "feedReviewSec", "feesWrap", "fxWrap", "goalDelete", "holdDelete",
   "incomeWrap", "instDelete", "liabDelete", "pidmWrap", "reviewSec", "seriesWrap",
   "staleWrap", "strategyWrap", "undoImportBtn"
 ];
