@@ -60,8 +60,8 @@ function seeded() {
   s.assets.push(house); ids.house = house.id;
   all.forEach(function (m) { l.valuations.upsertValuation(s, { assetId: house.id, period: periods[m], balance: 987654 }, "d"); });
 
-  s.settings.monthlyIncome = 54321;
-  s.settings.monthlyExpenses = 43210;
+  s.people[0].monthlyIncome = 54321;
+  s.people[0].monthlyExpenses = 43210;
   return { l: l, state: s, ids: ids, now: now, periods: periods };
 }
 
@@ -342,7 +342,7 @@ test("boxes you type amounts into are blurred until focused", function () {
 test("every box that holds money is one the stylesheet blurs", function () {
   var c = load();
   c.doc.querySelector("[data-edit-hold]").click();
-  var money = ["set_income", "set_expenses", "h_balance", "l_balance", "l_principal", "l_instalment", "s_value", "s_cost",
+  var money = ["set_income_self", "set_expenses_self", "h_balance", "l_balance", "l_principal", "l_instalment", "s_value", "s_cost",
     "c_balance", "c_interest", "c_instalment", "g_target", "sc_contrib", "strat_extra", "dec_amount", "epfContrib",
     "cell_" + c.f.ids.savings, "m_" + c.f.ids.savings + "_balance", "guideBalance"];
   money.forEach(function (id) {

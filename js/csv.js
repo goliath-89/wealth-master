@@ -41,7 +41,7 @@
   var COLUMNS = {
     institutions: ["id", "name", "type", "pidmMember", "updatedAt", "deviceId", "deleted"],
     accounts: ["id", "institutionId", "name", "class", "currency", "shariah", "liquid",
-               "pidmProtected", "archived", "updatedAt", "deviceId", "deleted"],
+               "pidmProtected", "archived", "person", "updatedAt", "deviceId", "deleted"],
     holdings: ["id", "accountId", "name", "instrumentType", "rate", "feePct", "salesPct",
                "unitBased", "fixedPrice", "reliefCategory", "epfAccount",
                "updatedAt", "deviceId", "deleted"],
@@ -49,16 +49,17 @@
                  "contribution", "withdrawal", "income", "fxRate", "note",
                  "updatedAt", "deviceId", "deleted"],
     assets: ["id", "name", "class", "acquiredOn", "cost", "depreciationModel",
-             "linkedLiabilityId", "liquid", "updatedAt", "deviceId", "deleted"],
+             "linkedLiabilityId", "liquid", "person", "updatedAt", "deviceId", "deleted"],
     liabilities: ["id", "name", "type", "principal", "ratePct", "rateBasis", "tenureMonths",
-                  "startDate", "instalment", "linkedAssetId", "updatedAt", "deviceId", "deleted"],
+                  "startDate", "instalment", "linkedAssetId", "person", "updatedAt", "deviceId", "deleted"],
     loanPayments: ["id", "liabilityId", "period", "scheduled", "actual", "extra",
                    "updatedAt", "deviceId", "deleted"],
     loanChecks: ["id", "liabilityId", "period", "statementInterest", "statementBalance",
                  "statementInstalment", "note", "updatedAt", "deviceId", "deleted"],
     scenarios: ["id", "name", "inflationPct", "updatedAt", "deviceId", "deleted"],
     goals: ["id", "name", "targetAmount", "targetDate", "updatedAt", "deviceId", "deleted"],
-    reference: ["source", "key", "value", "asOf", "status"]
+    reference: ["source", "key", "value", "asOf", "status"],
+    people: ["id", "name", "monthlyIncome", "monthlyExpenses", "updatedAt", "deviceId", "deleted"]
   };
 
   // Tombstones are included by default: an export is a backup, and dropping deleted rows

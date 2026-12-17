@@ -10,13 +10,20 @@
   }
 })(typeof self !== "undefined" ? self : this, function () {
 
-  var SCHEMA_VERSION = 11;
+  var SCHEMA_VERSION = 12;
 
   var ENTITY_LISTS = [
     "institutions", "accounts", "holdings", "valuations",
     "assets", "liabilities", "loanPayments", "loanChecks",
-    "scenarios", "goals", "reference"
+    "scenarios", "goals", "reference", "people"
   ];
+
+  // Whose a record is (FR-13.1). Accounts, physical assets and liabilities carry a
+  // `person`: the id of a record in `people`, or JOINT. The first person has a fixed id
+  // rather than a random one so that two devices migrating the same file independently
+  // arrive at the same record instead of two "Me"s for the merge of ADR 002 to argue over.
+  var SELF_ID = "self";
+  var JOINT = "joint";
 
   function uid() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -64,6 +71,7 @@
       scenarios: [],
       goals: [],
       reference: [],
+      people: [defaultSelf()],
       conflictLog: [],
       settings: { theme: "dark" },
       sync: { status: "offline", lastSyncAt: null, pendingCount: 0 }
@@ -86,7 +94,7 @@
     return stamp({
       id: uid(), institutionId: null, name: "", class: "cash",
       currency: "MYR", shariah: false, liquid: true, archived: false,
-      pidmProtected: false
+      pidmProtected: false, person: SELF_ID
     }, deviceId);
   }
   // reliefCategory tags a holding whose contributions attract Malaysian income tax
@@ -129,7 +137,7 @@
   function newAsset(deviceId) {
     return stamp({
       id: uid(), name: "", class: "property", acquiredOn: null, cost: null,
-      depreciationModel: null, linkedLiabilityId: null, liquid: false
+      depreciationModel: null, linkedLiabilityId: null, liquid: false, person: SELF_ID
     }, deviceId);
   }
   // What a real statement says for one month, so the engine can be checked against it
@@ -146,13 +154,35 @@
     return stamp({
       id: uid(), name: "", type: "", principal: 0, ratePct: 0,
       rateBasis: "reducing", tenureMonths: 0, startDate: null,
-      instalment: 0, linkedAssetId: null
+      instalment: 0, linkedAssetId: null, person: SELF_ID
+    }, deviceId);
+  }
+
+  // One member of the household (FR-13). Take-home and spending live here rather than in
+  // settings because each person has their own (FR-13.3), and the Rich Life guide needs
+  // each one's take-home separately. Null means not recorded, never zero.
+  //
+  // The first person, as a blank state or a migration creates them, carries no edit stamp:
+  // nobody has edited them yet. Stamping them "now" would make every fresh or freshly
+  // migrated store look newer than any file imported into it, and the import guard would
+  // warn about losing a record nobody wrote.
+  function defaultSelf() {
+    return {
+      id: SELF_ID, name: "Me", monthlyIncome: null, monthlyExpenses: null,
+      updatedAt: null, deviceId: null, deleted: false
+    };
+  }
+  function newPerson(deviceId, id, name) {
+    return stamp({
+      id: id || uid(), name: name || "", monthlyIncome: null, monthlyExpenses: null
     }, deviceId);
   }
 
   return {
     SCHEMA_VERSION: SCHEMA_VERSION,
     ENTITY_LISTS: ENTITY_LISTS,
+    SELF_ID: SELF_ID,
+    JOINT: JOINT,
     uid: uid,
     nowIso: nowIso,
     getDeviceId: getDeviceId,
@@ -164,6 +194,8 @@
     newValuation: newValuation,
     newAsset: newAsset,
     newLiability: newLiability,
-    newLoanCheck: newLoanCheck
+    newLoanCheck: newLoanCheck,
+    newPerson: newPerson,
+    defaultSelf: defaultSelf
   };
 });

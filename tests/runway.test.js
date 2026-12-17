@@ -36,8 +36,9 @@ function setup(opts) {
   hLocked.name = "Akaun 1";
   s.holdings.push(hLocked);
 
-  if (opts.expenses !== undefined) s.settings.monthlyExpenses = opts.expenses;
-  if (opts.income !== undefined) s.settings.monthlyIncome = opts.income;
+  // Recorded per person since FR-13.3; the first person is always present.
+  if (opts.expenses !== undefined) s.people[0].monthlyExpenses = opts.expenses;
+  if (opts.income !== undefined) s.people[0].monthlyIncome = opts.income;
 
   return { l: l, a: l.analytics, v: l.valuations, state: s, h: h, hLocked: hLocked };
 }

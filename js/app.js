@@ -307,8 +307,50 @@ function renderFxNote(now) {
   $("fxNote").innerHTML = parts.join("<br><br>");
 }
 
+// ---- household view (FR-13a) ------------------------------------------------
+//
+// The net worth screen, and the drill-down it opens, can show one person, what is joint,
+// or the whole household. Every figure on it is computed from WM.scopeToPerson, so the
+// engines never learn about people. Household is the default, and with one person the
+// picker is not drawn at all.
+var personView = WM.HOUSEHOLD;
+
+function viewState() {
+  var valid = WM.viewChoices(state).some(function (c) { return c.value === personView; });
+  if (!valid) personView = WM.HOUSEHOLD;
+  return WM.scopeToPerson(state, personView);
+}
+
+function renderPersonView() {
+  var wrap = $("personViewWrap");
+  if (!WM.isHousehold(state)) {
+    personView = WM.HOUSEHOLD;
+    wrap.hidden = true;
+    $("personView").innerHTML = "";
+    return;
+  }
+  viewState();
+  wrap.hidden = false;
+  $("personView").innerHTML = WM.viewChoices(state).map(function (c) {
+    var on = c.value === personView;
+    return '<button type="button" class="zbtn" data-person-view="' + esc(c.value) + '" aria-pressed="' +
+      (on ? "true" : "false") + '">' + esc(c.label) + "</button>";
+  }).join("");
+  $("personViewNote").textContent = personView === WM.HOUSEHOLD ? "Everything, whoever holds it."
+    : personView === WM.JOINT ? "Only what is held jointly. Each person's view leaves it out."
+    : "Only what is " + WM.personName(state, personView) + "'s alone. Joint holdings are in their own view.";
+}
+
+$("personView").onclick = function (e) {
+  var b = e.target.closest ? e.target.closest("[data-person-view]") : null;
+  if (!b) return;
+  personView = b.getAttribute("data-person-view");
+  render();
+};
+
 function renderWorth() {
-  var pts = WM.series(state, WM.currentPeriod());
+  var vs = viewState();
+  var pts = WM.series(vs, WM.currentPeriod());
   if (!pts.length) {
     $("worthHero").innerHTML = "";
     $("catStrip").innerHTML = "";
@@ -335,7 +377,7 @@ function renderWorth() {
 
   // Free cash plus investments: what is invested or ready to be, excluding the roof over
   // your head and money locked in EPF. The strip already agrees with the total above it.
-  var cats = WM.categoryTotals(state, WM.currentPeriod());
+  var cats = WM.categoryTotals(vs, WM.currentPeriod());
   var investable = 0;
   cats.categories.forEach(function (c) {
     if (c.key === "freeCash" || c.key === "investments") investable += c.total;
@@ -764,7 +806,7 @@ function renderHero(pts) {
 // it. Figures that do not add up are worse than no figures: the rest of the app exists to
 // be trusted with arithmetic.
 function renderCategoryStrip() {
-  var t = WM.categoryTotals(state, WM.currentPeriod());
+  var t = WM.categoryTotals(viewState(), WM.currentPeriod());
   if (!t.reconciles) {
     $("catStrip").innerHTML = '<div class="warnbox">The category totals do not add up to net worth, ' +
       'so they are not shown. This is a bug — the figures above are still correct.</div>';
@@ -2527,7 +2569,7 @@ $("seriesLegend").onclick = function (e) {
 // Income stacked by the holding that paid it (FR-6.4). Bars, not a line: income is a
 // flow recorded per month, and a line between two months would imply a value in between.
 function renderIncome() {
-  var data = WM.incomeByMonth(state, WM.currentPeriod());
+  var data = WM.incomeByMonth(viewState(), WM.currentPeriod());
   if (!data.sources.length || data.grandTotal <= 0) {
     $("incomeWrap").style.display = "none";
     return;
@@ -2722,7 +2764,7 @@ function sliceTip(s, i) {
 // The categories of the strip, as a donut. Liabilities are not a slice of assets, so the
 // donut is of what is owned and the strip below keeps the subtraction.
 function renderCategoryDonut() {
-  var t = WM.categoryTotals(state, WM.currentPeriod());
+  var t = WM.categoryTotals(viewState(), WM.currentPeriod());
   var slices = t.categories.filter(function (c) { return c.total > 0; }).map(function (c) {
     return {
       label: c.label, value: c.total, share: t.assets ? c.total / t.assets * 100 : 0,
@@ -2739,15 +2781,20 @@ function renderAllocation() {
   renderCategoryDonut();
   var period = WM.currentPeriod();
   var sel = $("allocDim");
-  if (!sel.options.length) {
-    sel.innerHTML = Object.keys(WM.DIMENSIONS).map(function (k) {
+  // By person only once there is more than one person to divide by.
+  var dims = Object.keys(WM.DIMENSIONS).filter(function (k) {
+    return k !== "person" || WM.isHousehold(state);
+  });
+  if (sel.options.length !== dims.length) {
+    var was = sel.value;
+    sel.innerHTML = dims.map(function (k) {
       return '<option value="' + esc(k) + '">' + esc(WM.DIMENSIONS[k].label) + "</option>";
     }).join("");
     // The donut beside this one is already by category, so the second view opens on a
     // different question rather than drawing the same chart twice.
-    sel.value = "institution";
+    sel.value = was && dims.indexOf(was) >= 0 ? was : "institution";
   }
-  var alloc = WM.allocation(state, period, sel.value || "class");
+  var alloc = WM.allocation(viewState(), period, sel.value || "class");
   $("allocTitle").textContent = "By " + alloc.label.charAt(0).toLowerCase() + alloc.label.slice(1);
   drawDonut("allocChart", "allocLegend", alloc.slices, alloc.total, "assets",
     "Allocation by " + alloc.label);
@@ -2764,7 +2811,7 @@ function renderAllocation() {
 // changes. The saving from paying more is shown beside it, so the card answers "when" and
 // "how much sooner" in one line each.
 function debtFreeHtml() {
-  var base = WM.run(state, "minimums", 0);
+  var base = WM.run(viewState(), "minimums", 0);
   if (!base || !base.monthsToDebtFree) return "";
 
   var when = WM.currentPeriod();
@@ -2773,7 +2820,7 @@ function debtFreeHtml() {
   var extra = WM.parseAmount($("strat_extra") ? $("strat_extra").value : "");
   var sooner = "";
   if (extra.value) {
-    var cmp = WM.compare(state, extra.value);
+    var cmp = WM.compare(viewState(), extra.value);
     if (cmp && cmp.monthsSavedVsMinimums > 0) {
       sooner = cmp.monthsSavedVsMinimums + (cmp.monthsSavedVsMinimums === 1 ? " month" : " months") +
         " sooner with " + fmtRM(extra.value) + " extra";
@@ -2790,35 +2837,45 @@ function debtFreeHtml() {
 // is this", which is a different question from "how much is it".
 function renderResilience() {
   var period = WM.currentPeriod();
-  var run = WM.emergencyRunway(state, period);
-  var save = WM.savingsRate(state, period, 12);
+  var vs = viewState();
+  var run = WM.emergencyRunway(vs, period);
+  var save = WM.savingsRate(vs, period, 12);
+  // Take-home and spending belong to people, so a joint view has neither to divide by.
+  var jointView = personView === WM.JOINT;
+  // A household figure resting on some people's numbers but not others' says whose is missing.
+  function gap(r) {
+    return WM.isHousehold(vs) && r.missing && r.missing.length
+      ? " · nothing from " + r.missing.join(", ") : "";
+  }
 
   var runHtml;
   if (run.months === null) {
     runHtml = '<div class="kpi"><div class="k">Emergency runway</div><div class="v" style="font-size:16px">—</div>' +
-      '<div class="d neu">Add your monthly spending on the Data tab</div></div>';
+      '<div class="d neu">' + (jointView ? "Spending is recorded per person, not jointly"
+        : "Add your monthly spending on the Data tab") + "</div></div>";
   } else {
     // Three months is the common floor; six is the usual comfortable target.
     var tone = run.months >= 6 ? "up" : run.months >= 3 ? "neu" : "dn";
     runHtml = '<div class="kpi"><div class="k">Emergency runway</div><div class="v">' +
       esc(run.months) + (run.months === 1 ? " month" : " months") + "</div>" +
       '<div class="d ' + tone + '">' + esc(fmtRM(run.liquid)) + " liquid ÷ " +
-      esc(fmtRM(run.monthlyExpenses)) + "/month</div></div>";
+      esc(fmtRM(run.monthlyExpenses)) + "/month" + esc(gap(run)) + "</div></div>";
   }
 
   var saveHtml;
   if (save.pct === null) {
     saveHtml = '<div class="kpi"><div class="k">Savings rate</div><div class="v" style="font-size:16px">—</div>' +
-      '<div class="d neu">Add your take-home on the Data tab</div></div>';
+      '<div class="d neu">' + (jointView ? "Take-home is recorded per person, not jointly"
+        : "Add your take-home on the Data tab") + "</div></div>";
   } else {
     saveHtml = '<div class="kpi"><div class="k">Savings rate</div><div class="v">' +
       esc(save.pct) + "%</div>" +
-      '<div class="d neu">' + esc(fmtRM(save.monthlyAverage)) + "/month over 12 months</div></div>";
+      '<div class="d neu">' + esc(fmtRM(save.monthlyAverage)) + "/month over 12 months" + esc(gap(save)) + "</div></div>";
   }
 
   // Fees as a third tile on the same row: runway and savings rate say how much is
   // coming in and how long it lasts, fee drag says what is quietly going out (FR-4.7).
-  var drag = WM.feeDrag(state, period);
+  var drag = WM.feeDrag(vs, period);
   var feeHtml;
   if (!drag.lines.length) {
     feeHtml = '<div class="kpi"><div class="k">Fees</div><div class="v" style="font-size:16px">—</div>' +
@@ -2840,7 +2897,7 @@ function renderResilience() {
 // breakdown names no lever. Hidden entirely when no holding charges a fee, rather than
 // showing an empty card on a portfolio that has none.
 function renderFees() {
-  var drag = WM.feeDrag(state, WM.currentPeriod());
+  var drag = WM.feeDrag(viewState(), WM.currentPeriod());
   if (!drag.lines.length) {
     $("feesWrap").style.display = "none";
     $("feesList").innerHTML = "";
@@ -2859,14 +2916,68 @@ function renderFees() {
     esc(fmtRM(drag.totalAnnualFee)) + "</span></div>";
 }
 
+// One row per person: their name, take-home and spending (FR-13.3). The rows are rebuilt
+// only when the people change, so a re-render cannot wipe a figure being typed.
+var peopleRowsKey = null;
+
+function renderPeopleRows() {
+  var list = WM.people(state);
+  var key = list.map(function (p) { return p.id; }).join("|");
+  if (key !== peopleRowsKey) {
+    peopleRowsKey = key;
+    $("peopleRows").innerHTML = list.map(function (p) {
+      var id = esc(p.id);
+      var removable = p.id !== WM.SELF_ID;
+      return '<div class="fgrid person-row" data-person="' + id + '">' +
+        '<div class="fitem"><label class="fl" for="pp_name_' + id + '">Name</label>' +
+          '<input type="text" id="pp_name_' + id + '" autocomplete="off"></div>' +
+        '<div class="fitem"><label class="fl" for="set_income_' + id + '">Take-home each month</label>' +
+          '<input type="text" inputmode="decimal" id="set_income_' + id + '" placeholder="—"></div>' +
+        '<div class="fitem"><label class="fl" for="set_expenses_' + id + '">Spending each month</label>' +
+          '<input type="text" inputmode="decimal" id="set_expenses_' + id + '" placeholder="—"></div>' +
+        (removable ? '<div class="fitem person-rm"><button type="button" class="btn sm" data-remove-person="' + id +
+          '">Remove</button></div>' : "") +
+        "</div>";
+    }).join("");
+  }
+  list.forEach(function (p) {
+    [["pp_name_", p.name || ""], ["set_income_", WM.formatAmount(p.monthlyIncome)],
+     ["set_expenses_", WM.formatAmount(p.monthlyExpenses)]].forEach(function (f) {
+      var el = $(f[0] + p.id);
+      if (el && document.activeElement !== el) el.value = f[1];
+    });
+  });
+}
+
+$("peopleRows").onclick = function (e) {
+  var b = e.target.closest ? e.target.closest("[data-remove-person]") : null;
+  if (!b) return;
+  var id = b.getAttribute("data-remove-person");
+  var name = WM.personName(state, id);
+  var owned = WM.ownedBy(state, id);
+  if (owned.total) {
+    // Refused rather than reassigned: moving someone's accounts to another person without
+    // asking would change two people's net worth from one tap.
+    toast(name + " still owns " + owned.total + (owned.total === 1 ? " record" : " records") +
+      ". Move them to someone else first.");
+    return;
+  }
+  WM.softDelete(state.people, id, deviceId);
+  commit();
+  toast(name + " removed");
+};
+
+$("addPersonBtn").onclick = function () {
+  var p = WM.newPerson(deviceId, null, "Person " + (WM.people(state).length + 1));
+  state.people.push(p);
+  commit();
+  var el = $("pp_name_" + p.id);
+  if (el) { el.focus(); el.select(); }
+  toast("Added. Give them a name and Save");
+};
+
 function renderSettingsFields() {
-  // Only overwrite while the owner is not mid-edit, so a re-render cannot wipe typing.
-  if (document.activeElement !== $("set_income")) {
-    $("set_income").value = WM.formatAmount(state.settings.monthlyIncome);
-  }
-  if (document.activeElement !== $("set_expenses")) {
-    $("set_expenses").value = WM.formatAmount(state.settings.monthlyExpenses);
-  }
+  renderPeopleRows();
   if (document.activeElement !== $("set_concentration")) {
     // Blank shows the default as a placeholder rather than as a value, so the box says
     // "nothing set, 20% is in force" instead of claiming the owner chose 20%.
@@ -2874,15 +2985,31 @@ function renderSettingsFields() {
     $("set_concentration").value = (conc === null || conc === undefined || conc === "")
       ? "" : String(conc);
   }
-  var have = state.settings.monthlyIncome || state.settings.monthlyExpenses;
-  $("settingsNote").textContent = have ? "" : "Neither is set yet.";
+  var income = WM.monthlyFigure(state, "monthlyIncome");
+  var spend = WM.monthlyFigure(state, "monthlyExpenses");
+  $("settingsNote").textContent = income.value === null && spend.value === null ? "Neither is set yet." : "";
 }
 
 $("saveSettingsBtn").onclick = function () {
-  var income = WM.parseAmount($("set_income").value);
-  var expenses = WM.parseAmount($("set_expenses").value);
-  if (income.error || expenses.error) {
+  // Every row is checked before anything is written, so one bad figure saves nothing.
+  var rows = [];
+  var bad = false, unnamed = false;
+  WM.people(state).forEach(function (p) {
+    var nameEl = $("pp_name_" + p.id);
+    if (!nameEl) return;
+    var income = WM.parseAmount($("set_income_" + p.id).value);
+    var expenses = WM.parseAmount($("set_expenses_" + p.id).value);
+    if (income.error || expenses.error) bad = true;
+    var name = nameEl.value.trim();
+    if (!name) unnamed = true;
+    rows.push({ person: p, name: name, income: income.value, expenses: expenses.value });
+  });
+  if (bad) {
     toast("Those must be numbers");
+    return;
+  }
+  if (unnamed) {
+    toast("Everyone needs a name");
     return;
   }
   // A share, not an amount — parsed as a plain number, and blank clears it back to the
@@ -2898,15 +3025,20 @@ $("saveSettingsBtn").onclick = function () {
     conc = n;
   }
 
-  state.settings.monthlyIncome = income.value;
-  state.settings.monthlyExpenses = expenses.value;
+  rows.forEach(function (r) {
+    var p = r.person;
+    // Only a real change is stamped, so an untouched person keeps the time they were last
+    // edited — which is what the merge of ADR 002 will compare.
+    if (p.name === r.name && p.monthlyIncome === r.income && p.monthlyExpenses === r.expenses) return;
+    WM.upsert(state, "people", { id: p.id, name: r.name, monthlyIncome: r.income, monthlyExpenses: r.expenses }, deviceId);
+  });
   state.settings.concentrationPct = conc;
   commit();
   toast("Saved");
 };
 
 function renderPidm() {
-  var over = WM.pidmExposure(state, WM.currentPeriod()).filter(function (e) { return e.overLimit; });
+  var over = WM.pidmExposure(viewState(), WM.currentPeriod()).filter(function (e) { return e.overLimit; });
   if (!over.length) { $("pidmWrap").style.display = "none"; return; }
   $("pidmWrap").style.display = "";
   $("pidmNote").innerHTML = "<b>Above PIDM cover.</b> " + over.map(function (e) {
@@ -2921,7 +3053,7 @@ function renderPidm() {
 // This states the share, the threshold it passed, and what it is worth, in words as well
 // as position, because colour is never the only signal (NFR-9).
 function renderConcentration() {
-  var c = WM.concentration(state, WM.currentPeriod());
+  var c = WM.concentration(viewState(), WM.currentPeriod());
   if (!c.over.length) { $("concWrap").style.display = "none"; return; }
   $("concWrap").style.display = "";
 
@@ -3408,6 +3540,11 @@ function openAsset(id) {
   $("s_liab").innerHTML = '<option value="">Not financed</option>' +
     options(WM.live(state.liabilities), r ? r.linkedLiabilityId : null);
   $("s_liquid").checked = r ? !!r.liquid : false;
+  $("s_person").innerHTML = WM.ownerChoices(state).map(function (c) {
+    return '<option value="' + esc(c.value) + '">' + esc(c.label) + "</option>";
+  }).join("");
+  $("s_person").value = WM.ownerOf(r);
+  $("s_personWrap").hidden = !WM.isHousehold(state);
   $("assetDelete").style.display = r ? "" : "none";
 
   var eq = r ? WM.equityFor(state, r.id, period) : null;
@@ -3435,7 +3572,8 @@ $("assetSave").onclick = function () {
     acquiredOn: acquired || null,
     cost: cost.value,
     linkedLiabilityId: $("s_liab").value || null,
-    liquid: $("s_liquid").checked
+    liquid: $("s_liquid").checked,
+    person: $("s_person").value || WM.SELF_ID
   };
   errors = errors.concat(WM.validate("assets", rec, state));
   if (showErrors("assetErr", errors)) return;
@@ -3562,6 +3700,11 @@ function openLiab(id) {
   $("l_tenure").value = r && r.tenureMonths ? r.tenureMonths : "";
   $("l_instalment").value = r ? WM.formatAmount(r.instalment) : "";
   fillBalanceField($("l_balance"), $("l_balanceMonth"), r ? r.id : null, sheetPeriod());
+  $("l_person").innerHTML = WM.ownerChoices(state).map(function (c) {
+    return '<option value="' + esc(c.value) + '">' + esc(c.label) + "</option>";
+  }).join("");
+  $("l_person").value = WM.ownerOf(r);
+  $("l_personWrap").hidden = !WM.isHousehold(state);
   $("liabDelete").style.display = r ? "" : "none";
   showErrors("liabErr", []);
   openModal("liabModal");
@@ -4371,6 +4514,11 @@ function openAcct(id, institutionId) {
   $("a_liquid").checked = r ? !!r.liquid : true;
   $("a_pidm").checked = r ? !!r.pidmProtected : false;
   $("a_arch").checked = r ? !!r.archived : false;
+  $("a_person").innerHTML = WM.ownerChoices(state).map(function (c) {
+    return '<option value="' + esc(c.value) + '">' + esc(c.label) + "</option>";
+  }).join("");
+  $("a_person").value = WM.ownerOf(r);
+  $("a_personWrap").hidden = !WM.isHousehold(state);
   $("acctDelete").style.display = r ? "" : "none";
   showErrors("acctErr", []);
   openModal("acctModal");
@@ -4386,7 +4534,8 @@ $("acctSave").onclick = function () {
     shariah: $("a_shariah").checked,
     liquid: $("a_liquid").checked,
     pidmProtected: $("a_pidm").checked,
-    archived: $("a_arch").checked
+    archived: $("a_arch").checked,
+    person: $("a_person").value || WM.SELF_ID
   };
   if (showErrors("acctErr", WM.validate("accounts", rec, state))) return;
   WM.upsert(state, "accounts", rec, deviceId);
@@ -4510,7 +4659,8 @@ $("liabSave").onclick = function () {
     principal: principal.value,
     ratePct: parseFloat($("l_rate").value) || 0,
     tenureMonths: parseInt($("l_tenure").value, 10) || 0,
-    instalment: instalment.value
+    instalment: instalment.value,
+    person: $("l_person").value || WM.SELF_ID
   };
   errors = errors.concat(WM.validate("liabilities", rec, state));
   if (showErrors("liabErr", errors)) return;
@@ -4803,7 +4953,7 @@ function renderDetail() {
   var period = sheetPeriod();
   $("detailPeriod").value = period;
 
-  var rows = info ? WM.drillScope(WM.drillRows(state, period), detail.scope) : [];
+  var rows = info ? WM.drillScope(WM.drillRows(viewState(), period), detail.scope) : [];
   if (!info || !rows.length) {
     $("detailHead").innerHTML = '<div class="card"><div class="empty"><div class="et">' +
       (info ? "Nothing recorded here yet" : "Nothing to show here") + '</div><div class="es">' +
@@ -4818,7 +4968,9 @@ function renderDetail() {
   var liabilityScope = scope === "liabilities";
   var tot = WM.drillTotal(rows, scope);
   var chg = WM.drillChange(rows, scope);
-  $("detailHead").innerHTML = '<div class="kpi primary detail-h"><div class="k">' + esc(info.label) +
+  // Which view the figures are from, when it is not the whole household.
+  var whose = personView === WM.HOUSEHOLD ? "" : WM.personName(state, personView) + " · ";
+  $("detailHead").innerHTML = '<div class="kpi primary detail-h"><div class="k">' + esc(whose + info.label) +
     (tot.partial ? '<span class="stale-mark">*</span>' : "") + '</div><div class="v">' +
     esc(fmtRM(tot.value)) + "</div>" +
     '<div class="d">' + (chg ? moveHtml(chg.delta, chg.pct, !liabilityScope) + ' <span class="neu">since last month</span>'
@@ -4827,7 +4979,7 @@ function renderDetail() {
     (tot.partial ? " · includes figures carried forward" : "") + "</div></div>";
 
   // ---- trend ----
-  drawDetailTrend(WM.drillTrend(state, scope), info.label);
+  drawDetailTrend(WM.drillTrend(viewState(), scope), info.label);
 
   // ---- breakdown ----
   var dims = WM.drillDimensionsFor(scope);
@@ -4902,7 +5054,7 @@ function detailRow(r) {
 function renderDetailList() {
   if (!detail.scope || !WM.drillScopeInfo(detail.scope)) return;
   var scope = detail.scope;
-  var rows = WM.drillScope(WM.drillRows(state, sheetPeriod()), scope);
+  var rows = WM.drillScope(WM.drillRows(viewState(), sheetPeriod()), scope);
 
   var chip = "";
   if (detail.filter && WM.DRILL_DIMENSIONS[detail.filter.dim]) {
@@ -5038,6 +5190,7 @@ function drawDetailTrend(pts, label) {
 function render() {
   if (!$("periodPick").value) $("periodPick").value = WM.currentPeriod();
   if (!$("sheetPeriod").value) $("sheetPeriod").value = WM.currentPeriod();
+  renderPersonView();
   renderWorth();
   renderForecast();
   renderRelief();

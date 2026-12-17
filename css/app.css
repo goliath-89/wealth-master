@@ -390,6 +390,11 @@ a.kpi:focus-visible,a.strip-i:focus-visible,a.kpi-link:focus-visible,a.kpi-split
 .chip button:focus-visible{outline:2px solid var(--accent)}
 @media(max-width:520px){.mover{grid-template-columns:1fr auto}.mv-bar{display:none}}
 .zoombar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#personView{margin-bottom:0}
+#personView .zbtn{min-height:44px;padding:0 16px}
+.person-row{margin-bottom:12px;align-items:end}
+.person-row+.person-row{border-top:.5px solid var(--line2);padding-top:12px}
+.person-rm .btn{min-height:44px}
 .zrange{font-size:12px;color:var(--tx2);margin-right:auto;font-variant-numeric:tabular-nums}
 .zbtn{
   min-width:40px;min-height:32px;padding:0 10px;font:inherit;font-size:12px;font-weight:600;

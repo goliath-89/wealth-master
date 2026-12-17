@@ -70,7 +70,7 @@ test("a refused file leaves no connection behind to save into later", async func
   // Any later change would then have written the store over the spreadsheet.
   assert.notEqual(f.doc.getElementById("connectNewBtn"), null,
     "the card is back to offering a connection, so nothing is held");
-  f.doc.getElementById("set_income").value = "10000";
+  f.doc.getElementById("set_income_self").value = "10000";
   f.doc.getElementById("saveSettingsBtn").click();
   await settle();
   assert.deepEqual(f.writes, [], "a later edit still does not touch the refused file");

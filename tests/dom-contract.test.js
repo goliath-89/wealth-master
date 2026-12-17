@@ -48,7 +48,9 @@ var STATIC_IDS = [
   "s_class", "s_cost", "s_liab", "s_name", "s_value", "s_valueMonth", "saveEpfRateBtn", "saveEpfSplitBtn",
   "saveLimitsBtn", "saveMonthBtn", "saveSettingsBtn", "sc_contrib", "sc_inv", "scenarioErr",
   "scenarioSave", "seriesChart", "seriesLegend", "seriesMetric", "seriesNote", "seriesWrap",
-  "set_concentration", "set_expenses", "set_income", "settingsNote", "sheetFileIn", "sheetPeriod", "sheetStatus", "showArchived",
+  "set_concentration", "settingsNote", "peopleRows", "addPersonBtn",
+  "personView", "personViewWrap", "personViewNote", "a_person", "a_personWrap", "s_person", "s_personWrap",
+  "l_person", "l_personWrap", "sheetFileIn", "sheetPeriod", "sheetStatus", "showArchived",
   "snackMsg", "staleNote", "staleWrap", "strat_extra", "strategyResult", "strategyWrap",
   "taxYear", "themeBtn", "wipeBtn", "topPeriod", "tree", "undoImportBtn", "v-data", "v-forecast", "v-loans", "v-month", "v-recap", "v-tax", "v-worth",
   "worthChart", "worthHero", "worthKpis", "worthLines"
@@ -75,7 +77,11 @@ var RENDERED_IDS = {
   "dcell_": 'id="dcell_',
   // The guided month-end draws its fields per figure (P8).
   guide: 'id="guide',
-  "dopen_": 'id="dopen_'
+  "dopen_": 'id="dopen_',
+  // One row per person on the Data tab (FR-13.3).
+  "pp_name_": 'id="pp_name_',
+  "set_income_": 'id="set_income_',
+  "set_expenses_": 'id="set_expenses_'
 };
 
 // Data attributes and classes that tests select by. Each must still be produced by
@@ -83,7 +89,8 @@ var RENDERED_IDS = {
 var ATTRIBUTE_HOOKS = [
   "data-v", "data-sched", "data-simpay", "data-simsettle", "data-edit-inst", "data-edit-acct",
   "data-edit-hold", "data-edit-asset", "data-edit-liab", "data-edit-goal", "data-edit-scenario",
-  "data-imp", "data-row-id", "data-row-kind", "data-detail"
+  "data-imp", "data-row-id", "data-row-kind", "data-detail",
+  "data-person-view", "data-remove-person"
 ];
 var CLASS_HOOKS = [
   "tab", "view", "stale-mark", "yield", "up", "dn", "wline", "irow", "ibadge", "lg", "lgt", "tag"
