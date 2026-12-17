@@ -1903,6 +1903,153 @@ function renderImportState() {
     (importUndo.summary.rows === 1 ? "" : "s");
 }
 
+// ---- feed import from Warrant Desk (FR-8.5) --------------------------------
+//
+// Same shape as the CSV round trip: read, show, confirm, undo. feed-import.js does the
+// work; this only draws it. The first import creates one institution, account and holding;
+// later ones find that holding by its feed key and propose month-by-month changes.
+
+var pendingFeed = null;
+
+function resetFeedReview() {
+  pendingFeed = null;
+  $("feedReviewSec").style.display = "none";
+  $("feedReviewRows").innerHTML = "";
+  $("feedReviewSummary").innerHTML = "";
+  $("feedReviewProblems").innerHTML = "";
+}
+
+$("feedImportBtn").onclick = function () { $("feedFileIn").click(); };
+
+$("feedFileIn").onchange = function (e) {
+  var file = e.target.files && e.target.files[0];
+  if (!file) return;
+  $("feedFileIn").value = "";
+  resetFeedReview();
+  $("feedStatus").innerHTML = '<div class="prev" style="margin-top:12px">Reading ' +
+    esc(file.name) + "…</div>";
+
+  readFile(file, "text").then(function (text) {
+    var analysis = WM.analyseFeed(state, text, file.name);
+    if (!analysis.ok) {
+      $("feedStatus").innerHTML = '<div class="warnbox" style="margin-top:12px">' +
+        esc(analysis.fatal) + "</div>";
+      return;
+    }
+    $("feedStatus").innerHTML = "";
+    pendingFeed = analysis;
+    renderFeedReview();
+  }).catch(function (err) {
+    $("feedStatus").innerHTML = '<div class="warnbox" style="margin-top:12px">' +
+      esc(err && err.message ? err.message : "That file could not be read") + "</div>";
+  });
+};
+
+function feedFigure(field, v) {
+  if (v === null || v === undefined || v === "") return "blank";
+  return field === "note" ? String(v) : fmtRM(Number(v));
+}
+
+function renderFeedReview() {
+  if (!pendingFeed) return;
+  var a = pendingFeed;
+  var c = a.counts;
+
+  var bits = [];
+  if (c.new) bits.push(c.new + " new month" + (c.new === 1 ? "" : "s"));
+  if (c.update) bits.push(c.update + " changed");
+  if (c.unchanged) bits.push(c.unchanged + " already right");
+  if (c.problems) bits.push(c.problems + " that cannot be read");
+
+  var where;
+  if (a.target.holding) {
+    var acct = a.target.account;
+    where = "Updates <b>" + esc(a.target.holding.name) + "</b>" +
+      (acct ? " in " + esc(acct.name) : "") + ", the holding earlier imports created.";
+  } else {
+    var cr = a.target.create;
+    where = "Creates <b>" + esc(cr.holding.name) + "</b> in a new " + esc(cr.account["class"]) +
+      " account <b>" + esc(cr.account.name) + "</b> (" + esc(cr.account.currency) + ") at " +
+      esc(cr.institution.name) + ". Rename or move it afterwards if you like; later imports still find it.";
+  }
+
+  var sm = a.summary;
+  $("feedReviewSummary").innerHTML =
+    "<p><b>" + esc(a.fileName || "That file") + "</b> is a " + esc(a.sourceName) + " export" +
+    (a.asOf ? " from " + esc(a.asOf) : "") + " — " + esc(bits.length ? bits.join(", ") : "nothing to do") + ".</p>" +
+    '<p class="note" style="margin-top:8px">' + where + "</p>" +
+    (sm ? '<p class="note" style="margin-top:8px">Capital ' + esc(fmtRM(Number(sm.capital) || 0)) +
+      " · realised " + esc(fmtRM(Number(sm.realised) || 0)) +
+      " · unrealised " + esc(fmtRM(Number(sm.unrealised) || 0)) + " on " +
+      esc(String(sm.openPositions || 0)) + " open. Months not in this file are left as they are.</p>" : "");
+
+  var bad = a.rows.filter(function (r) { return r.problems.length; });
+  $("feedReviewProblems").innerHTML = bad.length
+    ? '<div class="warnbox" style="margin-top:12px"><b>' + bad.length + " month" +
+      (bad.length === 1 ? "" : "s") + " cannot be imported.</b> The rest still can.<br>" +
+      bad.map(function (r) {
+        return "Month " + r.line + ": " + esc(r.problems.join("; "));
+      }).join("<br>") + "</div>"
+    : "";
+
+  var shown = a.rows.filter(function (r) { return !r.problems.length && r.action !== "unchanged"; });
+  $("feedReviewRows").innerHTML = shown.length
+    ? shown.map(function (r, i) {
+        var inc = r.incoming;
+        var detail = r.action === "new"
+          ? "balance " + esc(fmtRM(inc.balance)) +
+            (inc.contribution ? " · contribution " + esc(fmtRM(inc.contribution)) : "") +
+            (inc.income !== null && inc.income !== undefined ? " · income " + esc(fmtRM(inc.income)) : "")
+          : r.changes.map(function (ch) {
+              return esc(ch.field) + " " + esc(feedFigure(ch.field, ch.from)) + " → " +
+                esc(feedFigure(ch.field, ch.to));
+            }).join(", ");
+        return '<div class="irow"><div class="ihead">' +
+          '<input type="checkbox" data-feedrow="' + i + '"' + (r.include ? " checked" : "") + '>' +
+          '<span class="iname">' + esc(monthLabel(r.period)) + "</span>" +
+          '<span class="ibadge ' + (r.action === "new" ? "new" : "upd") + '">' +
+          (r.action === "new" ? "new" : "updates") + "</span></div>" +
+          '<div class="isub">' + detail + "</div></div>";
+      }).join("")
+    : '<p class="note" style="margin-top:12px">Nothing in this file would change anything.</p>';
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-feedrow]"), function (box) {
+    box.onchange = function () {
+      shown[Number(box.getAttribute("data-feedrow"))].include = box.checked;
+    };
+  });
+
+  $("feedReviewSec").style.display = "";
+}
+
+$("feedCancelBtn").onclick = function () {
+  resetFeedReview();
+  toast("Import cancelled — nothing was changed");
+};
+
+$("feedConfirmBtn").onclick = function () {
+  if (!pendingFeed) return;
+  var chosen = pendingFeed.rows.filter(function (r) { return r.include && !r.problems.length; });
+  if (!chosen.length) { toast("Nothing is ticked to import"); return; }
+
+  var snapshot = JSON.parse(JSON.stringify(state));
+  var made = WM.applyFeed(state, pendingFeed, deviceId);
+  importUndo = {
+    state: snapshot,
+    summary: { rows: made.new + made.updated },
+    fileName: pendingFeed.fileName
+  };
+  resetUndo();
+  resetFeedReview();
+  commit();
+
+  var parts = [];
+  if (made.new) parts.push(made.new + " month" + (made.new === 1 ? "" : "s") + " added");
+  if (made.updated) parts.push(made.updated + " changed");
+  toast("Imported Warrant Desk" + (made.created ? " as a new holding" : "") +
+    (parts.length ? " — " + parts.join(", ") : ""));
+};
+
 // ---- EPF three accounts (FR-9.1) -------------------------------------------
 //
 // The three balances come from the owner's statement as three separate holdings. This

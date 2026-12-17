@@ -43,7 +43,7 @@
     accounts: ["id", "institutionId", "name", "class", "currency", "shariah", "liquid",
                "pidmProtected", "archived", "updatedAt", "deviceId", "deleted"],
     holdings: ["id", "accountId", "name", "instrumentType", "rate", "feePct", "salesPct",
-               "unitBased", "fixedPrice", "reliefCategory", "epfAccount",
+               "unitBased", "fixedPrice", "reliefCategory", "epfAccount", "feedKey",
                "updatedAt", "deviceId", "deleted"],
     valuations: ["id", "holdingId", "liabilityId", "assetId", "period", "balance", "units", "unitPrice",
                  "contribution", "withdrawal", "income", "fxRate", "note",

@@ -607,6 +607,31 @@
   </div>
 
   <div class="sec">
+    <div class="sec-h"><div class="sec-t">Import from Warrant Desk</div></div>
+    <div class="card">
+      <p class="note" style="margin-bottom:14px">In Warrant Desk, open Portfolio and press <b>&#11015; Wealth Master</b>. Bring that file here: your trading capital and profit or loss arrive as one holding, one figure per month. Import a newer file any time &mdash; it updates the same holding, even if you have renamed or moved it.</p>
+      <div class="row">
+        <button class="btn pri" id="feedImportBtn">Choose a Warrant Desk export</button>
+        <input type="file" id="feedFileIn" accept="application/json,.json" style="display:none">
+      </div>
+      <div id="feedStatus"></div>
+    </div>
+  </div>
+
+  <div class="sec" id="feedReviewSec" style="display:none">
+    <div class="sec-h"><div class="sec-t">Check before importing</div></div>
+    <div class="card">
+      <div id="feedReviewSummary"></div>
+      <div id="feedReviewProblems"></div>
+      <div id="feedReviewRows"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn pri" id="feedConfirmBtn">Import</button>
+        <button class="btn" id="feedCancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
     <div class="sec-h"><div class="sec-t">Storage</div></div>
     <div class="card">
       <p class="note" id="storageInfo" style="margin-bottom:14px"></p>
@@ -994,6 +1019,7 @@
 <script src="js/import-guard.js?v=dev"></script>
 <script src="js/csv.js?v=dev"></script>
 <script src="js/csv-import.js?v=dev"></script>
+<script src="js/feed-import.js?v=dev"></script>
 <script src="js/filestore.js?v=dev"></script>
 <script src="js/entities.js?v=dev"></script>
 <script src="js/valuations.js?v=dev"></script>

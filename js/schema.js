@@ -99,11 +99,16 @@
   // three are separate holdings rather than one balance with a derived split, because a
   // statement reports three real figures and deriving them would replace facts with an
   // assumption about a policy that has already changed once.
+  //
+  // feedKey ties a holding to another app's feed (FR-8.5): Warrant Desk's export says
+  // "warrantdesk:hsi-warrants", and feed-import.js finds the holding by that key rather than
+  // by its name, so renaming or moving it never makes the next import add a second one.
+  // Null for everything entered here. Older records simply lack it, which reads the same.
   function newHolding(deviceId) {
     return stamp({
       id: uid(), accountId: null, name: "", instrumentType: "",
       rate: 0, feePct: 0, salesPct: 0, unitBased: false, fixedPrice: null,
-      reliefCategory: null, epfAccount: null
+      reliefCategory: null, epfAccount: null, feedKey: null
     }, deviceId);
   }
   // A valuation records one subject's position for one period. Exactly one of holdingId,
