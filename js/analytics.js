@@ -6,13 +6,14 @@
 // rate. The two diverge by fees, by timing, and by rates being cut without announcement.
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = factory(require("./valuations.js"), require("./entities.js"), require("./networth.js"));
+    module.exports = factory(require("./valuations.js"), require("./entities.js"), require("./networth.js"),
+      require("./people.js"));
   } else {
     root.WM = root.WM || {};
-    var exported = factory(root.WM, root.WM, root.WM);
+    var exported = factory(root.WM, root.WM, root.WM, root.WM);
     for (var k in exported) root.WM[k] = exported[k];
   }
-})(typeof self !== "undefined" ? self : this, function (val, ent, nw) {
+})(typeof self !== "undefined" ? self : this, function (val, ent, nw, hh) {
 
   // Realised yield: mean monthly income over mean balance, annualised.
   //
@@ -86,7 +87,9 @@
     currency: { label: "Currency", of: function (ctx) { return ctx.account ? ctx.account.currency : "MYR"; } },
     shariah: { label: "Shariah", of: function (ctx) { return ctx.account && ctx.account.shariah ? "Shariah-compliant" : "Conventional"; } },
     pidm: { label: "PIDM cover", of: function (ctx) { return ctx.account && ctx.account.pidmProtected ? "PIDM protected" : "Not protected"; } },
-    liquidity: { label: "Liquidity", of: function (ctx) { return ctx.liquid ? "Liquid" : "Illiquid"; } }
+    liquidity: { label: "Liquidity", of: function (ctx) { return ctx.liquid ? "Liquid" : "Illiquid"; } },
+    // FR-13a: the seventh dimension. A holding is its account owner's.
+    person: { label: "Person", of: function (ctx) { return ctx.owner; } }
   };
 
   // Allocation of assets at a period, grouped on one dimension (FR-4.3).
@@ -110,7 +113,10 @@
       if (!pos || !pos.convertible || pos.balance <= 0) return;
       var account = ent.byId(state.accounts, h.accountId);
       var institution = account ? ent.byId(state.institutions, account.institutionId) : null;
-      var key = dim.of({ account: account, institution: institution, liquid: account && account.liquid });
+      var key = dim.of({
+        account: account, institution: institution, liquid: account && account.liquid,
+        owner: hh.personName(state, hh.ownerOf(account))
+      });
       tally(key, pos.balance, pos.stale);
     });
 
@@ -122,6 +128,7 @@
         : dimension === "institution" ? "Directly held"
         : dimension === "currency" ? "MYR"
         : dimension === "shariah" ? "Conventional"
+        : dimension === "person" ? hh.personName(state, hh.ownerOf(a))
         : "Not protected";
       tally(key, pos.balance, pos.stale);
     });
@@ -226,15 +233,20 @@
   //
   // Returns null when monthly expenses have not been recorded, rather than a runway
   // computed against a guess.
+  //
+  // Spending is recorded per person (FR-13.3); the runway divides by everyone's together,
+  // and `missing` names anyone who has not recorded theirs.
   function emergencyRunway(state, period) {
-    var expenses = Number(state.settings && state.settings.monthlyExpenses) || 0;
+    var fig = hh.monthlyFigure(state, "monthlyExpenses");
+    var expenses = Number(fig.value) || 0;
     var liquid = nw.positionAt(state, period).liquid;
     if (!expenses) {
-      return { liquid: liquid, monthlyExpenses: null, months: null, reason: "no-expenses" };
+      return { liquid: liquid, monthlyExpenses: null, months: null, reason: "no-expenses", missing: fig.missing };
     }
     return {
       liquid: liquid,
       monthlyExpenses: expenses,
+      missing: fig.missing,
       months: Math.round((liquid / expenses) * 10) / 10,
       reason: null
     };
@@ -248,7 +260,8 @@
   // in is still a month, and excluding it would flatter the rate.
   function savingsRate(state, period, months) {
     var window = months || 12;
-    var income = Number(state.settings && state.settings.monthlyIncome) || 0;
+    var fig = hh.monthlyFigure(state, "monthlyIncome");
+    var income = Number(fig.value) || 0;
 
     var earliest = period;
     for (var k = 0; k < window - 1; k++) earliest = val.prevPeriod(earliest);
@@ -263,10 +276,11 @@
     contributed = Math.round(contributed * 100) / 100;
 
     if (!income) {
-      return { contributed: contributed, months: window, income: null, pct: null, reason: "no-income" };
+      return { contributed: contributed, months: window, income: null, pct: null, reason: "no-income", missing: fig.missing };
     }
     var totalIncome = income * window;
     return {
+      missing: fig.missing,
       contributed: contributed,
       months: window,
       income: income,

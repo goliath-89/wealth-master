@@ -78,6 +78,10 @@
 <div class="wrap">
 
 <div class="view on" id="v-worth">
+  <div class="sec" id="personViewWrap" hidden>
+    <div class="zoombar" role="group" aria-label="Whose figures" id="personView"></div>
+    <p class="note" id="personViewNote" style="margin-top:6px"></p>
+  </div>
   <div class="sec">
     <div id="worthHero"></div>
     <div id="catStrip"></div>
@@ -486,18 +490,13 @@
   </div>
 
   <div class="sec">
-    <div class="sec-h"><div class="sec-t">Your monthly figures</div></div>
+    <div class="sec-h"><div class="sec-t">Household and monthly figures</div></div>
     <div class="card">
-      <p class="note" style="margin-bottom:14px">Two numbers that unlock the emergency fund runway and savings rate. Rough is fine — they are only used as denominators, and nothing else depends on them. The third is the share of the portfolio one holding may reach before the net worth screen says so.</p>
+      <p class="note" style="margin-bottom:14px">Each person's take-home and spending unlock the emergency fund runway and savings rate. Rough is fine — they are only used as denominators, and nothing else depends on them. Add a second person to mark accounts, assets and loans as theirs or joint, and to see net worth for each of you.</p>
+      <div id="peopleRows"></div>
+      <div class="row" style="margin:4px 0 14px"><button class="btn sm" id="addPersonBtn">Add a person</button></div>
+      <p class="note" style="margin-bottom:10px">The share of the portfolio one holding may reach before the net worth screen says so.</p>
       <div class="fgrid">
-        <div class="fitem">
-          <label class="fl" for="set_income">Take-home each month</label>
-          <input type="text" inputmode="decimal" id="set_income" placeholder="—">
-        </div>
-        <div class="fitem">
-          <label class="fl" for="set_expenses">Spending each month</label>
-          <input type="text" inputmode="decimal" id="set_expenses" placeholder="—">
-        </div>
         <div class="fitem">
           <label class="fl" for="set_concentration">Warn when one holding passes</label>
           <input type="text" inputmode="decimal" id="set_concentration" placeholder="20%">
@@ -697,6 +696,10 @@
         <label class="fl" for="a_cur">Currency</label>
         <input type="text" id="a_cur" value="MYR" maxlength="3">
       </div>
+      <div class="fitem" id="a_personWrap" hidden>
+        <label class="fl" for="a_person">Whose</label>
+        <select id="a_person"></select>
+      </div>
       <div class="fitem"><label class="chk"><input type="checkbox" id="a_shariah"> Shariah-compliant</label></div>
       <div class="fitem"><label class="chk"><input type="checkbox" id="a_liquid" checked> Liquid</label></div>
       <div class="fitem"><label class="chk"><input type="checkbox" id="a_pidm"> PIDM protected</label></div>
@@ -819,6 +822,10 @@
         <label class="fl" for="s_liab">Financed by</label>
         <select id="s_liab"></select>
       </div>
+      <div class="fitem" id="s_personWrap" hidden>
+        <label class="fl" for="s_person">Whose</label>
+        <select id="s_person"></select>
+      </div>
       <div class="fitem"><label class="chk"><input type="checkbox" id="s_liquid"> Liquid (can be sold quickly)</label></div>
     </div>
     <p class="note" id="s_equityNote" style="margin-top:10px"></p>
@@ -875,6 +882,10 @@
       <div class="fitem">
         <label class="fl" for="l_instalment">Monthly instalment</label>
         <input type="text" inputmode="decimal" id="l_instalment" placeholder="—">
+      </div>
+      <div class="fitem" id="l_personWrap" hidden>
+        <label class="fl" for="l_person">Whose</label>
+        <select id="l_person"></select>
       </div>
       <div class="fitem" style="grid-column:1/-1">
         <label class="fl" for="l_balance">Outstanding balance <span id="l_balanceMonth"></span></label>
@@ -999,6 +1010,7 @@
 <script src="js/valuations.js?v=dev"></script>
 <script src="js/networth.js?v=dev"></script>
 <script src="js/loans.js?v=dev"></script>
+<script src="js/people.js?v=dev"></script>
 <script src="js/analytics.js?v=dev"></script>
 <script src="js/forecast.js?v=dev"></script>
 <script src="js/decisions.js?v=dev"></script>

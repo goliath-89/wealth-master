@@ -161,13 +161,13 @@ test("an out-of-range threshold is refused and nothing else on the form is saved
   var doc = app.window.document;
   dataTab(doc);
 
-  doc.getElementById("set_income").value = "8000";
+  doc.getElementById("set_income_self").value = "8000";
   doc.getElementById("set_concentration").value = "150";
   doc.getElementById("saveSettingsBtn").click();
 
   var st = saved(app).settings;
   assert.equal(st.concentrationPct === 150, false);
-  assert.equal(st.monthlyIncome, undefined,
+  assert.equal(saved(app).people[0].monthlyIncome, null,
     "a refused form must not half-save — the income box was in the same submit");
   assert.match(doc.getElementById("snackMsg").textContent, /between 1 and 100/);
 });
@@ -177,7 +177,7 @@ test("saving the monthly figures does not wipe a threshold already set", functio
   var doc = app.window.document;
   dataTab(doc);
 
-  doc.getElementById("set_income").value = "8000";
+  doc.getElementById("set_income_self").value = "8000";
   doc.getElementById("saveSettingsBtn").click();
 
   assert.equal(saved(app).settings.concentrationPct, 40, "the units bug, one more time");

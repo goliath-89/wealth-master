@@ -33,8 +33,9 @@ function seeded(opts) {
     p = l.valuations.prevPeriod(p);
   }
 
-  if (opts.expenses !== undefined) s.settings.monthlyExpenses = opts.expenses;
-  if (opts.income !== undefined) s.settings.monthlyIncome = opts.income;
+  // Recorded per person since FR-13.3; the first person is always present.
+  if (opts.expenses !== undefined) s.people[0].monthlyExpenses = opts.expenses;
+  if (opts.income !== undefined) s.people[0].monthlyIncome = opts.income;
 
   return { l: l, state: s, period: period };
 }
@@ -81,13 +82,13 @@ test("the monthly figures save from the Data tab and take effect", function () {
   doc.querySelector('.tab[data-v="data"]').click();
   assert.match(doc.getElementById("settingsNote").textContent, /Neither is set yet/);
 
-  doc.getElementById("set_income").value = "RM 10,000";
-  doc.getElementById("set_expenses").value = "5000";
+  doc.getElementById("set_income_self").value = "RM 10,000";
+  doc.getElementById("set_expenses_self").value = "5000";
   doc.getElementById("saveSettingsBtn").click();
 
   var s = saved(app);
-  assert.equal(s.settings.monthlyIncome, 10000);
-  assert.equal(s.settings.monthlyExpenses, 5000);
+  assert.equal(s.people[0].monthlyIncome, 10000);
+  assert.equal(s.people[0].monthlyExpenses, 5000);
   assert.match(doc.getElementById("resilience").textContent, /6 months/);
 });
 
@@ -95,8 +96,8 @@ test("the saved figures are shown back formatted as currency", function () {
   var f = seeded({ expenses: 5000, income: 10000 });
   var doc = helpers.loadApp(f.state).window.document;
   doc.querySelector('.tab[data-v="data"]').click();
-  assert.equal(doc.getElementById("set_income").value, "RM 10,000");
-  assert.equal(doc.getElementById("set_expenses").value, "RM 5,000");
+  assert.equal(doc.getElementById("set_income_self").value, "RM 10,000");
+  assert.equal(doc.getElementById("set_expenses_self").value, "RM 5,000");
 });
 
 test("a non-numeric figure is refused and nothing is stored", function () {
@@ -105,11 +106,11 @@ test("a non-numeric figure is refused and nothing is stored", function () {
   var doc = app.window.document;
 
   doc.querySelector('.tab[data-v="data"]').click();
-  doc.getElementById("set_income").value = "1O000";
+  doc.getElementById("set_income_self").value = "1O000";
   doc.getElementById("saveSettingsBtn").click();
 
   var s = saved(app);
-  assert.ok(!s.settings.monthlyIncome, "a rejected value must not be stored");
+  assert.ok(!s.people[0].monthlyIncome, "a rejected value must not be stored");
 });
 
 test("clearing a figure removes it and the metric goes back to prompting", function () {
@@ -118,9 +119,9 @@ test("clearing a figure removes it and the metric goes back to prompting", funct
   var doc = app.window.document;
 
   doc.querySelector('.tab[data-v="data"]').click();
-  doc.getElementById("set_expenses").value = "";
+  doc.getElementById("set_expenses_self").value = "";
   doc.getElementById("saveSettingsBtn").click();
 
-  assert.equal(saved(app).settings.monthlyExpenses, null);
+  assert.equal(saved(app).people[0].monthlyExpenses, null);
   assert.match(doc.getElementById("resilience").textContent, /Add your monthly spending/);
 });

@@ -135,6 +135,39 @@
         if (v.fxRate === undefined) v.fxRate = null;
       });
       return o;
+    },
+
+    // v11 -> v12: one household rather than one person (FR-13a). Until now the app had a
+    // single owner by definition (NG4), so everything recorded so far is that owner's:
+    // the migration creates them as the first person and assigns every account, asset and
+    // liability to them. That is a fact about the old data, not a guess. Joint ownership is
+    // for the owner to mark, since nothing in the old file says which records are shared.
+    //
+    // Take-home and spending move from settings onto that person, because they are now
+    // recorded per person (FR-13.3). They are moved rather than copied: two copies of the
+    // same figure would drift, and the one left behind would be the one nothing reads.
+    11: function (o) {
+      if (!Array.isArray(o.people)) o.people = [];
+      var self = null;
+      o.people.forEach(function (p) { if (p && p.id === schema.SELF_ID) self = p; });
+      if (!self) {
+        self = schema.defaultSelf();
+        o.people.unshift(self);
+      }
+      var st = o.settings || {};
+      ["monthlyIncome", "monthlyExpenses"].forEach(function (k) {
+        if (st[k] === undefined) return;
+        if (self[k] === null || self[k] === undefined) {
+          self[k] = (st[k] === "" || st[k] === undefined) ? null : st[k];
+        }
+        delete st[k];
+      });
+      ["accounts", "assets", "liabilities"].forEach(function (list) {
+        (o[list] || []).forEach(function (r) {
+          if (r && (r.person === undefined || r.person === null)) r.person = schema.SELF_ID;
+        });
+      });
+      return o;
     }
   };
 
@@ -152,6 +185,10 @@
       if (!Array.isArray(o[key])) o[key] = [];
     });
     if (!Array.isArray(o.conflictLog)) o.conflictLog = [];
+    // The first person always exists: every record defaults to them, and a household with
+    // nobody in it has nowhere to put a take-home figure.
+    var hasSelf = o.people.some(function (p) { return p && p.id === schema.SELF_ID; });
+    if (!hasSelf) o.people.unshift(schema.defaultSelf());
     if (!o.settings) o.settings = { theme: "dark" };
     if (!o.sync) o.sync = { status: "offline", lastSyncAt: null, pendingCount: 0 };
     return o;

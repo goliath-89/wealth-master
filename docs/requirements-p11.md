@@ -139,7 +139,7 @@ store outgrows the file*. See §3.5.
 
 ### 3.2 Data model
 
-Three new entity lists, schema v12:
+Three new entity lists, schema v13 (v12 went to FR-13a, which shipped first and added `people` and a `person` field):
 
 | List | Holds | Lifetime |
 |---|---|---|
